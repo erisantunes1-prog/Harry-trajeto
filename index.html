@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Organizador de Rotas - Zé Delivery</title>
+
+<style>
+body{
+font-family:Arial;
+background:#111;
+color:white;
+text-align:center;
+padding:20px;
+}
+
+textarea{
+width:90%;
+height:150px;
+border-radius:10px;
+padding:10px;
+}
+
+button{
+padding:12px 20px;
+margin:8px;
+border-radius:10px;
+border:none;
+font-weight:bold;
+cursor:pointer;
+}
+
+.btn{background:#00c853;color:white;}
+.btn2{background:#2962ff;color:white;}
+.next{background:#ff9100;color:white;}
+.mic{background:#ff1744;color:white;}
+
+.entrega-item{
+background:#222;
+padding:8px;
+margin:5px;
+border-radius:8px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🚚 Organizador de Rotas - Zé Delivery</h1>
+
+<p>Cole os endereços (1 por linha)</p>
+
+<textarea id="enderecos"></textarea><br>
+
+<button class="btn" onclick="gerarRota()">Gerar rota Maps</button>
+<button class="btn2" onclick="abrirWazeUltimo()">Abrir último no Waze</button>
+<button class="next" onclick="proximaEntrega()">Próxima entrega</button>
+<button class="mic" onclick="ativarMicrofone()">🎤 Falar endereço</button>
+<button onclick="limpar()">Limpar</button>
+
+<div id="resultado"></div>
+<div id="lista"></div>
+
+<script>
+
+const API_KEY="SUA_API_KEY";
+
+let listaGlobal=[];
+let indiceAtual=0;
+
+
+// impedir quebra de linha em endereço grande
+document.getElementById("enderecos").addEventListener("paste",function(){
+
+setTimeout(()=>{
+
+let texto=this.value;
+
+texto=texto.replace(/\n{2,}/g,"\n");
+texto=texto.replace(/([a-zA-Z0-9]),?\n([a-zA-Z0-9])/g,"$1 $2");
+
+this.value=texto;
+
+},100);
+
+});
+
+
+// microfone
+function ativarMicrofone(){
+
+if(!('webkitSpeechRecognition' in window)){
+alert("Microfone não suportado");
+return;
+}
+
+let rec=new webkitSpeechRecognition();
+
+rec.lang="pt-BR";
+rec.start();
+
+rec.onresult=function(e){
+
+let txt=e.results[0][0].transcript;
+
+let campo=document.getElementById("enderecos");
+
+campo.value+=(campo.value?"\n":"")+txt;
+
+}
+
+}
+
+
+
+// gerar rota
+async function gerarRota(){
+
+let texto=document.getElementById("enderecos").value.trim();
+
+if(!texto){
+alert("Digite os endereços");
+return;
+}
+
+listaGlobal=texto.split("\n").map(e=>e+", Sorocaba SP Brasil");
+
+mostrarLista();
+
+gerarLinkMaps();
+
+}
+
+
+
+// gerar link maps
+function gerarLinkMaps(){
+
+if(listaGlobal.length==0) return;
+
+let origem="Minha localização";
+
+let destino=listaGlobal[listaGlobal.length-1];
+
+let waypoints=listaGlobal.slice(0,-1).join("|");
+
+let link="https://www.google.com/maps/dir/?api=1"+
+"&origin="+encodeURIComponent(origem)+
+"&destination="+encodeURIComponent(destino)+
+"&waypoints="+encodeURIComponent(waypoints);
+
+document.getElementById("resultado").innerHTML=
+
+"<br><b>Abrir rota:</b><br><a target='_blank' href='"+link+"'>"+link+"</a>";
+
+}
+
+
+
+// mostrar lista
+function mostrarLista(){
+
+let div=document.getElementById("lista");
+
+div.innerHTML="<h3>📦 Entregas</h3>";
+
+listaGlobal.forEach((e,i)=>{
+
+div.innerHTML+="<div class='entrega-item'>"+(i+1)+" - "+e+"</div>";
+
+});
+
+}
+
+
+
+// abrir ultimo no waze
+function abrirWazeUltimo(){
+
+if(listaGlobal.length==0) return;
+
+let destino=listaGlobal[listaGlobal.length-1];
+
+window.open("https://www.waze.com/ul?q="+encodeURIComponent(destino)+"&navigate=yes");
+
+}
+
+
+
+// proxima entrega
+function proximaEntrega(){
+
+if(indiceAtual>=listaGlobal.length) return;
+
+let destino=listaGlobal[indiceAtual++];
+
+window.open("https://www.waze.com/ul?q="+encodeURIComponent(destino)+"&navigate=yes");
+
+}
+
+
+
+// limpar
+function limpar(){
+
+document.getElementById("enderecos").value="";
+document.getElementById("resultado").innerHTML="";
+document.getElementById("lista").innerHTML="";
+
+listaGlobal=[];
+indiceAtual=0;
+
+}
+
+</script>
+
+</body>
+</html>
